@@ -1,0 +1,17 @@
+# laravel-rust-docker
+
+> Production-ready, one-click Docker Compose starter repository for Laravel for Rust (`laravel-rust`), featuring PostgreSQL 17, Valkey 8 (Redis-compatible), automated migrations, scalable background queue workers, signal-safe task scheduling, and optional profiles for MySQL, Reverb WebSockets, MinIO S3, Jaeger OpenTelemetry, and Caddy HTTPS.
+
+## Key Files
+
+- [README.md](README.md): Overview, one-click quick start, services, profiles, Makefile commands, and FAQ.
+- [compose.yaml](compose.yaml): Base Docker Compose stack (`postgres`, `valkey`, `migrate`, `app`, `queue`, `scheduler`) and optional profiles (`mysql`, `reverb`, `storage`, `tracing`, `tools`, `proxy`).
+- [compose.override.yaml](compose.override.yaml): Local development overrides with bind mounts, persistent Cargo/Node volumes, and Vite HMR.
+- [compose.prod.yaml](compose.prod.yaml): Production overlay with non-root runtime, `no-new-privileges`, resource limits, and Caddy reverse proxy.
+- [docker/app/Dockerfile](docker/app/Dockerfile): Multi-stage Dockerfile (`dev`, `cargo-chef` dependency caching, `frontend-builder`, `builder`, and minimal `production` image).
+- [scripts/setup.sh](scripts/setup.sh): One-click setup script for macOS and Linux.
+- [scripts/setup.ps1](scripts/setup.ps1): One-click setup script for Windows PowerShell.
+- [.env.example](.env.example): Documented environment variables for Laravel for Rust and Docker Compose.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Container topology, networking, caching, and graceful shutdown details.
+- [docs/PRODUCTION.md](docs/PRODUCTION.md): Production deployment, security hardening, scaling, and TLS configuration.
+- [LICENSE](LICENSE): MIT License.

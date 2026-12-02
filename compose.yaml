@@ -1,0 +1,342 @@
+# ==============================================================================
+# Laravel for Rust - Base Docker Compose Stack
+#
+# Core services (always started):
+#   - postgres   : PostgreSQL 17 primary database + isolated test database
+#   - valkey     : Valkey 8 (Redis-compatible) for queues, cache & sessions
+#   - migrate    : One-shot migration runner (`migrate --force`)
+#   - app        : Laravel for Rust Axum/Tokio HTTP server
+#   - queue      : Scalable background queue worker (`queue:work`)
+#   - scheduler  : Graceful 60s task scheduler (`schedule:run`)
+#
+# Optional profiles (`docker compose --profile <name> up -d`):
+#   - mysql      : MySQL 8.4 database alternative
+#   - reverb     : Local Reverb WebSocket server (`reverb:start`)
+#   - storage    : MinIO S3-compatible object storage + auto-bucket init
+#   - tracing    : Jaeger OTLP distributed tracing UI
+#   - tools      : Adminer (DB UI) + Redis Commander (Queue/Cache UI)
+#   - proxy      : Caddy 2 reverse proxy with automatic HTTPS
+# ==============================================================================
+
+x-app-common: &app-common
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+  env_file:
+    - .env
+  environment: &app-env
+    APP_NAME: ${APP_NAME:-Laravel Rust}
+    APP_ENV: ${APP_ENV:-local}
+    APP_DEBUG: ${APP_DEBUG:-true}
+    APP_KEY: ${APP_KEY:-}
+    APP_URL: ${APP_URL:-http://localhost:8000}
+    SERVER_HOST: 0.0.0.0
+    SERVER_PORT: 8000
+    SERVER_SHUTDOWN_TIMEOUT: ${SERVER_SHUTDOWN_TIMEOUT:-20}
+    SERVER_MAX_CONNECTIONS: ${SERVER_MAX_CONNECTIONS:-8192}
+    DB_CONNECTION: ${DB_CONNECTION:-postgres}
+    DATABASE_URL: ${DATABASE_URL:-postgres://postgres:secret@postgres:5432/laravel}
+    REDIS_URL: ${REDIS_URL:-redis://valkey:6379}
+    REDIS_DB: ${REDIS_DB:-0}
+    REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
+    CACHE_STORE: ${CACHE_STORE:-database}
+    SESSION_DRIVER: ${SESSION_DRIVER:-database}
+    QUEUE_CONNECTION: ${QUEUE_CONNECTION:-database}
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+    FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
+    OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-laravel-rust}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  networks:
+    - laravel-net
+  stop_grace_period: 30s
+
+services:
+  # ----------------------------------------------------------------------------
+  # Primary Database: PostgreSQL 17
+  # ----------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-laravel}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_DATABASE:-laravel}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - laravel-net
+
+  # ----------------------------------------------------------------------------
+  # Cache, Sessions & Queues: Valkey 8 (Redis-compatible)
+  # ----------------------------------------------------------------------------
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - laravel-net
+
+  # ----------------------------------------------------------------------------
+  # One-Shot Database Migration Runner
+  # ----------------------------------------------------------------------------
+  migrate:
+    <<: *app-common
+    environment:
+      <<: *app-env
+      WAIT_FOR_HOSTS: "${DB_HOST:-postgres}:${DB_PORT:-5432} valkey:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    restart: "no"
+
+  # ----------------------------------------------------------------------------
+  # Web Server (Axum + Tokio)
+  # ----------------------------------------------------------------------------
+  app:
+    <<: *app-common
+    environment:
+      <<: *app-env
+      WAIT_FOR_HOSTS: "${DB_HOST:-postgres}:${DB_PORT:-5432} valkey:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - app_storage:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # Background Queue Worker (`queue:work`)
+  # Scale horizontally with: docker compose up -d --scale queue=3
+  # ----------------------------------------------------------------------------
+  queue:
+    <<: *app-common
+    environment:
+      <<: *app-env
+      WAIT_FOR_HOSTS: "${DB_HOST:-postgres}:${DB_PORT:-5432} valkey:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - app_storage:/app/storage
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # Task Scheduler (`schedule:run` every 60s)
+  # ----------------------------------------------------------------------------
+  scheduler:
+    <<: *app-common
+    environment:
+      <<: *app-env
+      WAIT_FOR_HOSTS: "${DB_HOST:-postgres}:${DB_PORT:-5432} valkey:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - app_storage:/app/storage
+    restart: unless-stopped
+
+  # ============================================================================
+  # OPTIONAL PROFILES
+  # ============================================================================
+
+  # --profile mysql: MySQL 8.4 alternative
+  mysql:
+    image: mysql:8.4
+    profiles: ["mysql"]
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootsecret}
+      MYSQL_DATABASE: ${DB_DATABASE:-laravel}
+      MYSQL_USER: ${DB_USERNAME:-laravel}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - laravel-net
+
+  # --profile reverb: Local WebSocket server (`reverb:start`)
+  reverb:
+    <<: *app-common
+    profiles: ["reverb"]
+    environment:
+      <<: *app-env
+      WAIT_FOR_HOSTS: "${DB_HOST:-postgres}:${DB_PORT:-5432} valkey:6379"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    ports:
+      - "${REVERB_PUBLIC_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  # --profile storage: MinIO S3-Compatible Object Storage
+  minio:
+    image: minio/minio:latest
+    profiles: ["storage"]
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-laravel}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-miniosecret}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - laravel-net
+
+  minio-init:
+    image: minio/mc:latest
+    profiles: ["storage"]
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER:-laravel} $${MINIO_ROOT_PASSWORD:-miniosecret};
+      mc mb --ignore-existing local/$${AWS_BUCKET:-laravel};
+      exit 0;
+      "
+    networks:
+      - laravel-net
+
+  # --profile tracing: Jaeger OpenTelemetry UI
+  jaeger:
+    image: jaegertracing/jaeger:latest
+    profiles: ["tracing"]
+    restart: unless-stopped
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"
+      - "4318:4318"
+    networks:
+      - laravel-net
+
+  # --profile tools: Adminer + Redis Commander
+  adminer:
+    image: adminer:latest
+    profiles: ["tools"]
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    networks:
+      - laravel-net
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    profiles: ["tools"]
+    restart: unless-stopped
+    environment:
+      REDIS_HOSTS: "queues:valkey:6379:0,cache:valkey:6379:1"
+    ports:
+      - "${REDIS_COMMANDER_PORT:-8082}:8081"
+    networks:
+      - laravel-net
+
+  # --profile proxy: Caddy 2 Reverse Proxy
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["proxy"]
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - laravel-net
+
+  # --profile benchmark: PHP 8.4 / Laravel Baseline (FPM + Nginx + OPcache)
+  php-laravel:
+    image: serversideup/php:8.4-fpm-nginx-alpine
+    profiles: ["benchmark"]
+    restart: unless-stopped
+    environment:
+      PHP_OPCACHE_ENABLE: "1"
+      SSL_MODE: "off"
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_DATABASE: ${DB_DATABASE:-laravel}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "${PHP_BENCH_PORT:-8085}:8080"
+    volumes:
+      - ./benchmark/php-laravel/public:/var/www/html/public:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - laravel-net
+
+volumes:
+  postgres_data:
+  mysql_data:
+  valkey_data:
+  app_storage:
+  minio_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  laravel-net:
+    driver: bridge

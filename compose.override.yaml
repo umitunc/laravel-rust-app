@@ -1,0 +1,81 @@
+# ==============================================================================
+# Laravel for Rust - Local Development Overrides (Loaded Automatically)
+#
+# Uses the `dev` Dockerfile target with:
+#   - Bind-mounted application source (`${APP_PATH:-./app}:/app`)
+#   - Persistent Cargo registry, git, and target build cache volumes
+#   - Persistent node_modules volume
+#   - Exposed ports for App (:8000), Vite HMR (:5173), Postgres, Valkey
+# ==============================================================================
+
+x-dev-volumes: &dev-volumes
+  - ${APP_PATH:-./app}:/app
+  - cargo_registry:/usr/local/cargo/registry
+  - cargo_git:/usr/local/cargo/git
+  - cargo_target:/app/target
+  - node_modules:/app/node_modules
+
+services:
+  postgres:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  valkey:
+    ports:
+      - "${VALKEY_PORT:-6379}:6379"
+
+  mysql:
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+
+  migrate:
+    build:
+      target: dev
+    volumes: *dev-volumes
+    command: ["cargo", "run", "--", "migrate", "--force"]
+
+  app:
+    build:
+      target: dev
+    volumes: *dev-volumes
+    ports:
+      - "${APP_PORT:-8000}:8000"
+      - "${VITE_PORT:-5173}:5173"
+    # Runs `laravel dev` (HTTP server + Vite HMR) when package.json exists, or `cargo run`
+    command: >
+      bash -c "
+      if [ -f package.json ] && [ ! -d node_modules/.vite ]; then
+        npm install --no-audit --no-fund;
+      fi;
+      if command -v laravel >/dev/null 2>&1 && [ -f package.json ]; then
+        exec npm run dev:vite -- --host 0.0.0.0 &
+        exec cargo watch -x 'run'
+      else
+        exec cargo watch -x 'run'
+      fi
+      "
+
+  queue:
+    build:
+      target: dev
+    volumes: *dev-volumes
+    command: >
+      cargo watch -x "run -- queue:work --queue=${QUEUE_NAMES:-high,default} --sleep=${QUEUE_SLEEP:-3} --tries=${QUEUE_TRIES:-3}"
+
+  scheduler:
+    build:
+      target: dev
+    volumes: *dev-volumes
+    command: ["/usr/local/bin/scheduler.sh"]
+
+  reverb:
+    build:
+      target: dev
+    volumes: *dev-volumes
+    command: ["cargo", "run", "--", "reverb:start"]
+
+volumes:
+  cargo_registry:
+  cargo_git:
+  cargo_target:
+  node_modules:

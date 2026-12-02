@@ -1,0 +1,10 @@
+{
+  "name": "laravel-rust-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:vite": "echo \"No frontend bundler configured; serving MiniJinja views\"",
+    "build": "echo \"No frontend assets to bundle\""
+  }
+}
+

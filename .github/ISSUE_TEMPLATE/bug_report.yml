@@ -1,0 +1,35 @@
+name: Bug Report
+description: Report a bug in the Docker setup, Compose files, or scripts
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear description of what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `./scripts/setup.sh`
+        2. Run `docker compose up -d`
+        3. See error...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Docker version, Docker Compose version
+      placeholder: "macOS 15 / Windows 11 / Ubuntu 24.04, Docker 27.x"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      render: shell

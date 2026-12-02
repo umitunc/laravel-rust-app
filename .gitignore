@@ -1,0 +1,64 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Rust & Cargo
+target/
+**/*.rs.bk
+*.pdb
+
+# Node & Frontend build artifacts
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Application build artifacts & runtime data (if app/ lives inside this repo)
+app/target/
+app/node_modules/
+app/public/build/
+app/public/hot
+app/bootstrap/ssr/
+app/storage/logs/*
+!app/storage/logs/.gitkeep
+app/storage/app/private/*
+!app/storage/app/private/.gitkeep
+app/storage/app/public/*
+!app/storage/app/public/.gitkeep
+app/storage/framework/cache/*
+!app/storage/framework/cache/.gitkeep
+app/storage/framework/sessions/*
+!app/storage/framework/sessions/.gitkeep
+app/storage/framework/views/*
+!app/storage/framework/views/.gitkeep
+app/storage/*.key
+app/.env
+app/.env.*
+!app/.env.example
+
+# Local databases & logs
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Docker local overrides
+compose.override.local.yaml
+docker/**/data/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

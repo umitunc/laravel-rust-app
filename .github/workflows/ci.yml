@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-compose:
+    name: Validate Docker Compose Configurations
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create temporary .env for validation
+        run: cp .env.example .env
+
+      - name: Validate base + dev override compose
+        run: docker compose config -q
+
+      - name: Validate production compose overlay
+        run: docker compose -f compose.yaml -f compose.prod.yaml --profile proxy config -q
+
+      - name: Validate all optional profiles
+        run: |
+          docker compose \
+            --profile mysql \
+            --profile reverb \
+            --profile storage \
+            --profile tracing \
+            --profile tools \
+            --profile proxy \
+            config -q
+
+  lint-dockerfile:
+    name: Lint Dockerfile (Hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: docker/app/Dockerfile
+          failure-threshold: warning
+
+  lint-scripts:
+    name: Lint Shell Scripts (ShellCheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run ShellCheck
+        uses: ludeeus/action-shellcheck@master
+        with:
+          scandir: "."

@@ -1,0 +1,32 @@
+# ==============================================================================
+# Caddy Production Reverse Proxy for Laravel for Rust
+# Supports automatic HTTPS when APP_DOMAIN is a public domain, or HTTP on :80
+# ==============================================================================
+
+{$APP_DOMAIN::80} {
+	encode zstd gzip
+
+	# Healthcheck endpoint
+	handle /up {
+		reverse_proxy app:8000
+	}
+
+	# Optional WebSockets (Reverb) proxy if enabled
+	handle /app/* {
+		reverse_proxy reverb:8080
+	}
+
+	# Main Laravel for Rust application
+	reverse_proxy app:8000 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		health_uri /up
+		health_interval 15s
+		health_timeout 5s
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

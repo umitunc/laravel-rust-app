@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} — Built with {{ starter }}</title>
+    <style>
+        :root {
+            --bg: #0b0f17;
+            --card: #111827;
+            --border: #1f2937;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --rust: #f97316;
+            --php: #6366f1;
+            --green: #10b981;
+            --blue: #38bdf8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 2rem 1.25rem 4rem;
+            line-height: 1.5;
+        }
+        .container { max-width: 1020px; margin: 0 auto; }
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        .badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-rust { background: rgba(249, 115, 22, 0.15); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35); }
+        h1 { margin: 0 0 0.4rem; font-size: 1.85rem; letter-spacing: -0.02em; }
+        .subtitle { margin: 0; color: var(--muted); font-size: 0.98rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+        .card h2 { margin: 0 0 0.75rem; font-size: 1.05rem; color: #fff; }
+        code {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 0.15rem 0.45rem;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        pre {
+            background: #090d14;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+            overflow-x: auto;
+            font-size: 0.83rem;
+            color: #cbd5e1;
+            margin: 0.5rem 0 0;
+        }
+        ul { margin: 0; padding-left: 1.15rem; color: var(--muted); }
+        li { margin-bottom: 0.4rem; }
+        li strong { color: var(--text); }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: end;
+            margin-bottom: 1.25rem;
+        }
+        .field { display: flex; flex-direction: column; gap: 0.3rem; }
+        .field label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+        select, input {
+            background: #090d14;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+        }
+        button {
+            background: var(--rust);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.58rem 1.15rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        .tag-rust { color: var(--rust); font-weight: 700; }
+        .tag-php { color: var(--php); font-weight: 700; }
+        .speedup { color: var(--green); font-weight: 700; }
+        .status-line { font-size: 0.88rem; color: var(--muted); margin-top: 0.5rem; }
+        .footer {
+            margin-top: 2.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 0.85rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        a { color: var(--blue); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <div>
+            <div class="badges">
+                <span class="badge badge-green">{{ status }}</span>
+                <span class="badge badge-rust">Built with {{ starter }}</span>
+            </div>
+            <h1>{{ app_name }}</h1>
+            <p class="subtitle">
+                Side-by-side performance &amp; stress-testing playground comparing
+                <strong>Laravel for Rust</strong> (Axum + Tokio) against a <strong>PHP 8.4 / Laravel</strong> baseline.
+            </p>
+        </div>
+    </header>
+
+    <section class="card" style="margin-bottom: 1.5rem;">
+        <h2>Interactive Browser Stress Test (Rust vs. PHP/Laravel Baseline)</h2>
+        <div class="controls">
+            <div class="field">
+                <label for="endpoint">Benchmark Scenario</label>
+                <select id="endpoint">
+                    <option value="/api/bench/ping">Framework Overhead (GET /api/bench/ping)</option>
+                    <option value="/api/bench/json?count=100">JSON Serialization 100 items (GET /api/bench/json?count=100)</option>
+                    <option value="/api/bench/cpu?n=25">CPU Fibonacci n=25 (GET /api/bench/cpu?n=25)</option>
+                    <option value="/api/bench/db">PostgreSQL Query (GET /api/bench/db)</option>
+                    <option value="/api/bench/cache">Valkey / Redis Roundtrip (GET /api/bench/cache)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="requests">Total Requests</label>
+                <input id="requests" type="number" value="150" min="10" max="2000" style="width: 110px;">
+            </div>
+            <div class="field">
+                <label for="concurrency">Concurrency</label>
+                <input id="concurrency" type="number" value="12" min="1" max="64" style="width: 100px;">
+            </div>
+            <div class="field">
+                <label for="phpUrl">PHP/Laravel Baseline URL</label>
+                <input id="phpUrl" type="text" value="http://localhost:8085" style="width: 200px;">
+            </div>
+            <button id="runBtn" onclick="runComparison()">Run Benchmark</button>
+        </div>
+
+        <div id="statusText" class="status-line">
+            Click <strong>Run Benchmark</strong> to test Laravel for Rust (<code>:8000</code>) and PHP/Laravel (<code>:8085</code>, requires <code>--profile benchmark</code>).
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Runtime</th>
+                    <th>Requests/sec (RPS)</th>
+                    <th>Avg Latency</th>
+                    <th>P95 Latency</th>
+                    <th>Errors</th>
+                    <th>Comparison</th>
+                </tr>
+            </thead>
+            <tbody id="resultsBody">
+                <tr><td colspan="6" style="color: var(--muted);">No benchmark run yet.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <div class="grid">
+        <div class="card">
+            <h2>Available API Endpoints</h2>
+            <ul>
+                <li><code>GET /up</code> — Health check</li>
+                <li><code>GET /api/tasks</code> — Sample tasks list</li>
+                <li><code>POST /api/tasks</code> — Create task (JSON validation)</li>
+                <li><code>GET /api/bench/ping</code> — Minimal router overhead</li>
+                <li><code>GET /api/bench/json?count=100</code> — JSON serialization</li>
+                <li><code>GET /api/bench/cpu?n=25</code> — CPU Fibonacci compute</li>
+                <li><code>GET /api/bench/db</code> — PostgreSQL query</li>
+                <li><code>GET /api/bench/cache</code> — Valkey/Redis read/write</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>Full CLI Stress Test (High Concurrency)</h2>
+            <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0;">
+                Browsers cap concurrent connections per origin. For true multi-core stress testing (50–100+ concurrent workers), start the benchmark profile and run the CLI suite:
+            </p>
+            <pre>docker compose --profile benchmark up -d --build
+# Windows (PowerShell)
+.\scripts\benchmark.ps1
+
+# Linux / macOS
+./scripts/benchmark.sh</pre>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <span>Powered by <strong>Laravel for Rust</strong> &middot; Created with <strong>laravel-rust-docker</strong></span>
+        <span>Rust App: <code>:8000</code> &middot; PHP/Laravel Baseline: <code>:8085</code></span>
+    </footer>
+</div>
+
+<script>
+async function benchTarget(baseUrl, path, total, concurrency) {
+    const latencies = [];
+    let errors = 0;
+    let nextIdx = 0;
+    const t0 = performance.now();
+
+    async function worker() {
+        while (true) {
+            const idx = nextIdx++;
+            if (idx >= total) break;
+            const reqStart = performance.now();
+            try {
+                const res = await fetch(`${baseUrl}${path}`, { cache: 'no-store' });
+                if (!res.ok) errors++;
+                await res.arrayBuffer();
+            } catch (_) {
+                errors++;
+            }
+            latencies.push(performance.now() - reqStart);
+        }
+    }
+
+    const workers = Array.from({ length: Math.min(concurrency, total) }, () => worker());
+    await Promise.all(workers);
+
+    const totalSec = (performance.now() - t0) / 1000;
+    latencies.sort((a, b) => a - b);
+    const avg = latencies.reduce((a, b) => a + b, 0) / (latencies.length || 1);
+    const p95 = latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))] || 0;
+    const rps = total / Math.max(totalSec, 0.001);
+
+    return { rps, avg, p95, errors, totalSec };
+}
+
+async function isReachable(baseUrl) {
+    try {
+        const res = await fetch(`${baseUrl}/api/bench/ping`, { cache: 'no-store' });
+        return res.ok;
+    } catch (_) {
+        return false;
+    }
+}
+
+async function runComparison() {
+    const btn = document.getElementById('runBtn');
+    const statusText = document.getElementById('statusText');
+    const tbody = document.getElementById('resultsBody');
+    const path = document.getElementById('endpoint').value;
+    const total = Math.max(10, Math.min(2000, parseInt(document.getElementById('requests').value || '150', 10)));
+    const concurrency = Math.max(1, Math.min(64, parseInt(document.getElementById('concurrency').value || '12', 10)));
+    const phpUrl = (document.getElementById('phpUrl').value || 'http://localhost:8085').replace(/\/+$/, '');
+    const rustUrl = window.location.origin;
+
+    btn.disabled = true;
+    statusText.textContent = `Running ${total} requests (concurrency ${concurrency}) on Laravel for Rust...`;
+
+    const rustStats = await benchTarget(rustUrl, path, total, concurrency);
+
+    statusText.textContent = `Checking PHP/Laravel baseline at ${phpUrl}...`;
+    const phpUp = await isReachable(phpUrl);
+    let phpStats = null;
+
+    if (phpUp) {
+        statusText.textContent = `Running ${total} requests (concurrency ${concurrency}) on PHP/Laravel baseline...`;
+        phpStats = await benchTarget(phpUrl, path, total, concurrency);
+    }
+
+    let rows = `
+        <tr>
+            <td class="tag-rust">Laravel for Rust (Axum + Tokio)</td>
+            <td><strong>${rustStats.rps.toFixed(1)}</strong> req/s</td>
+            <td>${rustStats.avg.toFixed(2)} ms</td>
+            <td>${rustStats.p95.toFixed(2)} ms</td>
+            <td>${rustStats.errors}</td>
+            <td class="speedup">${phpStats ? (rustStats.rps / Math.max(phpStats.rps, 0.01)).toFixed(2) + 'x faster' : 'Baseline'}</td>
+        </tr>
+    `;
+
+    if (phpStats) {
+        rows += `
+            <tr>
+                <td class="tag-php">PHP 8.4 / Laravel Baseline (FPM + OPcache)</td>
+                <td><strong>${phpStats.rps.toFixed(1)}</strong> req/s</td>
+                <td>${phpStats.avg.toFixed(2)} ms</td>
+                <td>${phpStats.p95.toFixed(2)} ms</td>
+                <td>${phpStats.errors}</td>
+                <td style="color: var(--muted);">1.00x (Reference)</td>
+            </tr>
+        `;
+        statusText.textContent = `Completed! Laravel for Rust achieved ${(rustStats.rps / Math.max(phpStats.rps, 0.01)).toFixed(2)}x throughput vs. PHP/Laravel on ${path}.`;
+    } else {
+        rows += `
+            <tr>
+                <td class="tag-php">PHP 8.4 / Laravel Baseline</td>
+                <td colspan="5" style="color: var(--muted);">Not running. Start with <code>docker compose --profile benchmark up -d</code> to compare live.</td>
+            </tr>
+        `;
+        statusText.textContent = `Completed Rust benchmark (${rustStats.rps.toFixed(1)} req/s). Start --profile benchmark to compare with PHP/Laravel.`;
+    }
+
+    tbody.innerHTML = rows;
+    btn.disabled = false;
+}
+</script>
+</body>
+</html>

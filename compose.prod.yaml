@@ -1,0 +1,81 @@
+# ==============================================================================
+# Laravel for Rust - Production Compose Overlay
+#
+# Usage:
+#   docker compose -f compose.yaml -f compose.prod.yaml --profile proxy up -d --build
+#
+# Hardens containers using the minimal `production` Dockerfile target,
+# disables debug mode, drops Linux capabilities, and sets resource limits.
+# ==============================================================================
+
+x-prod-security: &prod-security
+  security_opt:
+    - no-new-privileges:true
+  init: true
+
+services:
+  migrate:
+    build:
+      target: production
+      args:
+        BUILD_SSR: ${INERTIA_SSR:-false}
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    command: ["/usr/local/bin/laravel-app", "migrate", "--force"]
+    <<: *prod-security
+
+  app:
+    build:
+      target: production
+      args:
+        BUILD_SSR: ${INERTIA_SSR:-false}
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    command: ["/usr/local/bin/laravel-app"]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    <<: *prod-security
+
+  queue:
+    build:
+      target: production
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    command:
+      - /usr/local/bin/laravel-app
+      - queue:work
+      - --queue=${QUEUE_NAMES:-high,default}
+      - --sleep=${QUEUE_SLEEP:-3}
+      - --tries=${QUEUE_TRIES:-3}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    <<: *prod-security
+
+  scheduler:
+    build:
+      target: production
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    command: ["/usr/local/bin/scheduler.sh"]
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    <<: *prod-security
+
+  reverb:
+    build:
+      target: production
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+    command: ["/usr/local/bin/laravel-app", "reverb:start"]
+    <<: *prod-security

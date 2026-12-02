@@ -1,0 +1,26 @@
+# Build artifacts & dependencies
+app/target/
+app/node_modules/
+app/public/build/
+app/bootstrap/ssr/
+app/storage/logs/*
+app/storage/app/private/*
+app/storage/app/public/*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+app/.env
+app/.env.*
+
+# Git & Docs
+.git/
+.github/
+docs/
+scripts/
+*.md
+LICENSE
+Makefile
+compose*.yaml
+llms.txt
